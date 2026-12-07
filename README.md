@@ -271,6 +271,41 @@ For each channel:
 
    ```text
    MQ = evalRationalPolyAscending(NV, Num, Denom, ResolutionPerBit)
+   ```
+
+## Generating synthetic BVRF files
+
+`bvrf_generate` writes a synthetic BVRF file set (`.bvrh`, `.bvrd`, `.bvrm` and optionally `.bvri`) that follows the BVRF 1.0.0 specification and loads with this plugin. It needs neither EEGLAB nor any toolbox.
+
+Each channel holds a sine wave: the first channel in the file is 1 Hz, and each following channel adds 2 Hz (1, 3, 5, ... Hz). This makes it easy to check visually that the channels were read in the right order, and that multi-participant files were split correctly.
+
+```matlab
+hdrFile = bvrf_generate(outDir, baseName, 'key', value, ...);
+hdrFile = bvrf_generate(outDir, baseName);   % all defaults
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `numChannels` | 8 | EEG channels per participant. |
+| `numParticipants` | 1 | With more than one, the header gets a `Participants` section and `ParticipantId`s (`P1`, `P2`, ...). |
+| `srate` | 500 | Sampling rate in Hz. The highest channel frequency must be below `srate/2`. |
+| `duration` | 10 | Seconds. |
+| `numericDataType` | `Int16` | `Int16`, `Int32`, `Single` or `Double`. |
+| `amplitude` | 50 | Sine amplitude in µV. |
+| `resolutionPerBit` | 0.1 (integer) / 1 (float) | µV per stored unit. |
+| `channelNames` | `Ch1..ChN` | Channel names, the same for every participant. |
+| `reference` | `Ref` | Reference electrode name; `''` means no reference. |
+| `markerInterval` | 1 | Seconds between `Stimulus`/`S 1` markers; 0 means only the start and end markers. |
+| `flagImpedances` | true | Write the impedance file. |
+| `taskName` | `''` | Optional `Task.Name`. |
+
+The header, marker and impedance files are UTF-8 with BOM, as the specification requires. The marker file always contains the start marker (`Recording Info`/`Saving` at sample 0) and a matching end marker on the last sample, both with the same `StartEndId`.
+
+```matlab
+bvrf_generate(tempdir, 'demo', 'numChannels', 4, 'srate', 250);
+[~, ALLEEG] = eeg_loadbvrf(tempdir, 'demo.bvrh');
+plot(ALLEEG{1}.data(:, 1:250)');   % 1, 3, 5 and 7 Hz
+```
 
 ## Running tests
 
